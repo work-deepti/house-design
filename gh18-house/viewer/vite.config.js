@@ -11,7 +11,7 @@ const stripPrivate = {
   name: 'strip-private-house-data',
   enforce: 'pre',
   transform(code, id) {
-    if (!PUBLIC || !/house(_r1)?\.json$/.test(id)) return null;
+    if (!PUBLIC || !/house(_r\d+)?\.json$/.test(id)) return null;
     const h = JSON.parse(code);
     h.meta.project = 'GH-18';
     delete h.meta.client;
@@ -34,10 +34,14 @@ const siteUrl = {
 //   /withpainting/      the family's paintings on
 //   /v1/                Revision R1 (owner changes, Oct 2026) - the main site stays as it is
 //   /v1/withpainting/   Revision R1 with the paintings
+//   /v3/                Version 3 (Dec 2026): R1 + the Nibav lift at the start of the stairs (F22)
+//   /v3/withpainting/   Version 3 with the paintings
 const PAGES = [
   { dir: 'withpainting', base: '../', flags: { GH18_ART: true }, title: ' · with paintings' },
   { dir: 'v1', base: '../', flags: { GH18_REV: 'r1' }, title: ' · R1' },
   { dir: 'v1/withpainting', base: '../../', flags: { GH18_REV: 'r1', GH18_ART: true }, title: ' · R1 · with paintings' },
+  { dir: 'v3', base: '../', flags: { GH18_REV: 'r3' }, title: ' · Version 3' },
+  { dir: 'v3/withpainting', base: '../../', flags: { GH18_REV: 'r3', GH18_ART: true }, title: ' · Version 3 · with paintings' },
 ];
 const extraPages = {
   name: 'extra-pages',
@@ -57,11 +61,13 @@ const extraPages = {
       fs.mkdirSync(path.join(dist, pg.dir), { recursive: true });
       fs.writeFileSync(path.join(dist, pg.dir, 'index.html'), html);
     }
-    // R1 materials schedule (tools/boq.py), linked from the Materials view's legend
+    // R1 / Version 3 materials schedules (tools/boq.py), linked from the Materials view's legend
     fs.mkdirSync(path.join(dist, 'files'), { recursive: true });
-    for (const f of ['GH-18_R1_materials.pdf', 'GH-18_R1_materials.xlsx']) {
-      const src = path.resolve(__dirname, '../plans/r1', f);
-      if (fs.existsSync(src)) fs.copyFileSync(src, path.join(dist, 'files', f));
+    for (const rev of ['r1', 'r3']) {
+      for (const f of [`GH-18_${rev.toUpperCase()}_materials.pdf`, `GH-18_${rev.toUpperCase()}_materials.xlsx`]) {
+        const src = path.resolve(__dirname, '../plans', rev, f);
+        if (fs.existsSync(src)) fs.copyFileSync(src, path.join(dist, 'files', f));
+      }
     }
   },
 };

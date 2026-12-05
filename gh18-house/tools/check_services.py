@@ -534,7 +534,7 @@ def main():
     out += ['', 'RESULT: %s  (%d pass, %d warn, %d fail)' % ('FAIL' if n['FAIL'] else 'PASS', n['PASS'], n['WARN'], n['FAIL'])] + tables
     text = '\n'.join(out)
     print(text)
-    out_dir = os.path.join(hl.ROOT, 'plans', 'r1' if src == 'house_r1.json' else '')
+    out_dir = os.path.join(hl.ROOT, 'plans', hl.rev_tag(src))
     with open(os.path.join(out_dir, 'services_report.txt'), 'w') as fp:
         fp.write(text + '\n')
     return 1 if n['FAIL'] else 0

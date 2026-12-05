@@ -101,6 +101,7 @@ This document is meant to be pasted into a new Claude (or other agent) session a
 11. **F19 no inverter:** the owner said the society has power backup, so the inverter goes. Proposed first (architecture + electrical), then built: the under-stair bay becomes a network shelf + cupboard; the inverter, battery, SM-4 feed and inverter board go; CCTV, door phone, rack and desk UPS socket move to always-on circuit AO on DB-1. The owner then confirmed the society backs up 100% of the load, so nothing is split off backup.
 12. **F20 water:** the owner said there is no underground tank (the society's set-up delivers the water) and asked for two storage tanks with a softener and heater. Proposed with options first; the owner chose both tanks soft, 2 × 2000 L, a bypass at the meter for a future booster, and heater option (a): keep the solar heater + geysers on soft water. Tank 2 first landed in the house centre (Brahmasthan) and was moved over the stair (W zone).
 13. **F21 master balcony:** the owner asked for half wall and half glass with a door instead of the full-glass GL-7. Options asked first (door position, type, grilles); built as GL-7a uPVC sliding door at the east end (west sash opens) + GL-7b window on a 900 half wall, F18's system; balcony seating moved west; 6-ft walk test passed.
+14. **F22 smaller lift (Dec 2026):** the owner asked for a better lift location and a two-person lift. Options A (R0 bay, stair corner) and B (washroom block) were sketched; "just adjacent to stairs" was first read as A and built, then the owner said "lift at start of stairs on ground floor". Lesson: confirm a location on a sketch before building; this owner steers in very short messages, so offer tappable choices with a marked picture. Second build: a 1220 × 1220 masonry shaft beside the first step (bay sealed on FF / SF, pantry removed); then "remove the wall on the first floor to open the void space" (wall confirmed on a marked plan; pantry into the opened bay); then "nibav lift". Final: a Nibav two-person pneumatic cylinder at the same spot, no lift walls at all, GF bay to the dining, FF bay = Pantry, SF bay to the lobby, roof back to F20. The owner then said "make the 3d stuff and all other drawings and mark this as version 3": F22 is therefore **Version 3 (R3)**, a separate revision; R1 is unchanged. `python3 tools/build_r1.py r3` writes `house_r3.json` (R1's patches + `f22_small_lift`); every tool takes `house_r3.json` and writes to `plans/r3/` (`boq_r3.json`, `GH-18_R3_*`); the viewer serves it at `/v3/` (`?rev=r3`). After any tool change, check that the R1 outputs (`house_r1.json`, `plans/r1/`, `boq_r1.json`) and the main outputs still come out byte-identical. There is no version 2. Checked on the regenerated plans and on 3D pictures built with `viewer/src/build.js`; the full viewer build, `npm run shots` and the 6-ft walk test were NOT run in that session (no `three` / `vite` packages there), so run them before merging. Work is on the local branch `lift-two-person`, not pushed.
 
 ---
 
@@ -172,6 +173,9 @@ python3 tools/check_services.py house_r1.json    # -> plans/r1/services_report.t
 python3 tools/boq.py house_r1.json               # -> boq_r1.json, plans/r1/GH-18_R1_materials.xlsx, materials.html
 (cd viewer && node scripts/html2pdf.mjs ../plans/r1/materials.html ../plans/r1/GH-18_R1_materials.pdf)
 python3 tools/sheets.py house_r1.json plans/r1    # -> plans/r1/GH-18_R1_drawing.html (architect's sheet, R1)
+# Version 3 (R3 = R1 + F22): the same tools with house_r3.json, written to plans/r3/ and boq_r3.json
+python3 tools/build_r1.py r3            # -> house_r3.json
+python3 tools/drawing_sets.py house_r3.json     # -> plans/r3/GH-18_R3_services.pdf (needs matplotlib), GH-18_R3_plans.dxf, GH-18_R3_floor_plans.html
 (cd viewer && node scripts/html2pdf.mjs ../plans/r1/GH-18_R1_drawing.html ../plans/r1/GH-18_R1_drawing.pdf -)
 
 # Viewer (Node 18+, 20 used in CI)
@@ -340,6 +344,7 @@ The R1 checks pass at handover:
   | `e12_plumbing` | E12 | `services.plumbing` |
   | `e13_electrical` | E13 | `services.electrical`; also re-places the ODUs (drops SF-AC2, moves SF-AC1, adds SF-AC5/6 and GF-O08) |
   | `f21_master_balcony` | F21 | GL-7 → uPVC sliding door GL-7a (2200 × 2400 at offset 150 on FF-W06, `open: 'b'` = west sash, grille inside) + window GL-7b (1300 × 1500 on a 900 sill, grille outside); lounge chair FF-M07 and balcony seating FF-L02/L03/L04 moved. Runs after F18. |
+  | `f22_small_lift` | F22 | Nibav pneumatic lift: `h['lift']` = `{type: 'pneumatic', centre [6450, 12300], clear_dia 1000, cylinder_dia 933, cabin_dia 830, door_dir [-1, 0], stops, top_above_last_stop 2700, overrun: None}`, drawn by `buildTubeLift` in `viewer/src/build.js` (also the walk collider); `buildRoofExtras` skips the overrun box when `overrun` is null. Lift rooms are 32-gon circles; slab holes: none on the GF (no pit), circles on FF / SF. R0 lift walls `GF-W09`, `GF-W10`, `FF-W15`, `SF-W09` are dropped (`check_dims` skips measuring its F22-superseded rows). `GF-DIN` takes the old bay; `FF-PAN` (Pantry) is the FF bay with `FF-L01` / `FF-L05` on its west wall (rot 90; `f16_materials` knows the room); `SF-LOB` takes the SF bay. Lobby rooms carry `holes` (floor) and `ceiling.holes` for the cylinder. In `PATCHES_R3` only (Version 3), after F21 and before the services patches; the moved switches, pantry points and lift isolator are in `e13_electrical` behind its `V3` flag. |
   | `f18_rear_glazing` | F18 | GL-5 → uPVC sliding door GL-5a (2200 × 2400, east sash opens, `open: 'a'`, grille inside) + window GL-5b (3000 × 1500 on a 900 sill, `fixed: 750`, grille outside); floor lamp GF-F08 to (7000, 5950); pergola `z_top` 3150. Runs before the services. |
   | `f16_materials` | F16 | kitchen, wash-nook and pantry counter tops get `top: 'granite_black'` (the BOQ's granite); quantities come from `tools/boq.py` |
 
@@ -625,7 +630,7 @@ Plus the consultant drawings: wiring, plumbing and electrical.
   - dresser in the old washroom zone: mirror on the east wall, DB-2 on its west wall
   - washroom in the old dresser zone: tub with an over-tub shower screen, WC on the east wall by the OTS on stack SS-1, vanity on the south wall
   - **Hold point:** this washroom sits over the kitchen, against red-line 11. It needs a new sunken floor and waterproofing.
-- **FF lobby:** 1.5 m stone pantry counter with wall cupboards, 250 mm clear of the lift door (C8).
+- **FF lobby:** 1.5 m stone pantry counter with wall cupboards (C8); since F22 it stands on the west wall of the old lift bay (room `FF-PAN`), which is open to the lobby.
 - **FF kids room and toilet:**
   - the kids toilet is back beside the stair at its R0 size, on SS-3 (C9)
   - the study desk faces north along GL-9
@@ -986,7 +991,7 @@ Type: R = retain, M = modify, H = hold point.
 - Foyer 3229–5902 × 17375–20290
 - Guest Lounge / Study 6080–9151 × 15274–19716
 - Under-stair 6080–9151 × 12865–15124
-- Lift 7350–9151 × 10916–12715
+- Lift 7350–9151 × 10916–12715 (main); R1 since F22: Nibav cylinder, 1000 dia clear space centred at (6450, 12300)
 - OTS −435–731 × 10751–12665
 
 **GF outdoor areas:**

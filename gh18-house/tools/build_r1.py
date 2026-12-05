@@ -1,4 +1,5 @@
 """Revision R1 (owner changes, Oct 2026): house.json + the patches below, written to house_r1.json.
+Version 3 (R3, Dec 2026) = R1 + F22 (Nibav lift at the start of the stairs): `python3 tools/build_r1.py r3` writes house_r3.json.
 
 house.json (the version on the main site) is never edited by this script. Each change is a
 small function tagged with its item in the R1 brief (ASSUMPTIONS.md section E), applied in order.
@@ -471,6 +472,7 @@ def e13_electrical(h):
     pts = []
     w_tol = lambda p: 400  # noqa: E731  (half the thickest wall + the 20 mm stand-off)
 
+    V3 = h['meta']['revision'] == 'R3'               # Version 3 (F22): the points on the old lift walls and the pantry points move
     def P(kind, room, x, y, z=None, note='', serves=None, **kw):
         if room in rooms:
             fid, base = room[:2], lv[room[:2]]['ffl']
@@ -514,7 +516,7 @@ def e13_electrical(h):
     P('tv', L, 9131, 7083, note='TV + 5 A + data, west wall (A2)')
     P('s6', L, 9131, 8100); P('s6', L, 3320, 6200)
     P('sb2w', L, 3320, 5900, z=1200, note='2-way, lounge end by the lawn door (A2)')
-    P('sb2w', D, 7400, 10746, z=1200, note='2-way, dining end on the lift wall (A2)')
+    P('sb2w', D, *((7300, 12695) if V3 else (7400, 10746)), z=1200, note='2-way, dining end, on the stair wall in the old lift bay (A2; F22)' if V3 else '2-way, dining end on the lift wall (A2)')
     P('ml', D, 3750, 11345, note='mirror light over the dining basin (R1-B3)')
     P('wl', L, 3320, 8350, z=2350, note='mandir arch backlight + cove LEDs (R1-B6)')
     T = 'GF-TLT'
@@ -526,7 +528,7 @@ def e13_electrical(h):
     B = 'GF-LOB'
     P('light', B, 5100, 12000); P('light', B, 5100, 15800)
     P('sd', B, 5100, 14000, note='smoke detector (A5)')
-    P('sb2w', B, 7180, 12500, z=1200, note='2-way stair switching (A5)')
+    P('sb2w', B, *((4370, 12600) if V3 else (7180, 12500)), z=1200, note='2-way stair switching (A5); on the east wall opposite the first step (F22)' if V3 else '2-way stair switching (A5)')
     J = 'GF-JAN'
     P('light', J, 7000, 14600, z=2100)
     P('sb', J, 6100, 14150)
@@ -601,9 +603,16 @@ def e13_electrical(h):
     Lf = 'FF-LOB'
     P('light', Lf, 5100, 12100); P('light', Lf, 5100, 14300)
     P('sd', Lf, 5100, 13300, note='smoke detector')
-    P('sb2w', Lf, 7178, 12600, z=1200, note='2-way stair switching')
-    P('s6c', Lf, 5700, 10869, note='pantry counter (R1-C8)'); P('s6c', Lf, 6700, 10869, note='pantry counter (R1-C8)')
-    P('ucl', Lf, 6200, 11150, note='under the pantry wall cupboards (R1-C8)')
+    P('sb2w', Lf, *((4439, 13200) if V3 else (7178, 12600)), z=1200, note='2-way stair switching; on the east wall opposite the stair (F22)' if V3 else '2-way stair switching')
+    if V3:                                           # F22: the pantry (C8) is the old lift bay, counter on the west wall
+        Pn = 'FF-PAN'
+        P('light', Pn, 8000, 11780)
+        P('sb', Pn, 7350, 10869, note='at the pantry opening, on the band wall (F22)')
+        P('s6c', Pn, 9131, 11400, note='pantry counter (R1-C8; F22)'); P('s6c', Pn, 9131, 12160, note='pantry counter (R1-C8; F22)')
+        P('ucl', Pn, 8976, 11782, note='under the pantry wall cupboards (R1-C8; F22)')
+    else:
+        P('s6c', Lf, 5700, 10869, note='pantry counter (R1-C8)'); P('s6c', Lf, 6700, 10869, note='pantry counter (R1-C8)')
+        P('ucl', Lf, 6200, 11150, note='under the pantry wall cupboards (R1-C8)')
     B3 = 'FF-BD3'
     P('light', B3, 2200, 14400); P('light', B3, 2200, 17800); P('fan', B3, 2200, 15576)
     P('sd', B3, 2200, 16700, note='smoke detector')
@@ -631,8 +640,8 @@ def e13_electrical(h):
     Ls = 'SF-LOB'
     P('light', Ls, 5100, 12100); P('light', Ls, 5100, 14300)
     P('sd', Ls, 5100, 13300, note='smoke detector')
-    P('sb2w', Ls, 7178, 12600, z=1200, note='2-way stair switching')
-    P('iso', Ls, 7178, 11000, note='lift isolator at the top landing (machine-room-less lift)', kw=4.0)
+    P('sb2w', Ls, *((4439, 13200) if V3 else (7178, 12600)), z=1200, note='2-way stair switching; on the east wall opposite the stair (F22)' if V3 else '2-way stair switching')
+    P('iso', Ls, *((6450, 10869) if V3 else (7178, 11000)), note='lift isolator at the top landing, on the wall behind the lift (F22 Nibav pneumatic lift: single-phase; rating as vendor)' if V3 else 'lift isolator at the top landing (machine-room-less lift)', kw=4.0)
     Sv = 'SF-SRV'
     P('light', Sv, 2500, 13700); P('fan', Sv, 1700, 14400)
     P('s6', Sv, 3600, 15286, z=900, note='at the desk'); P('s6', Sv, 250, 14100, z=600, note='bedside')
@@ -728,7 +737,7 @@ def e13_electrical(h):
             elif k == 'ev':
                 circuit('EV', 'power', db, [p], mcb='40A (maker)', cable='6 sq mm (maker)', rcd=True, note='type A/B RCD per charger maker')
             elif k == 'iso':
-                circuit('LIFT', 'power', DB['DB-1'], [p], mcb='as vendor (3-phase)', cable='as vendor', rcd=False)
+                circuit('LIFT', 'power', DB['DB-1'], [p], mcb='as vendor (single-phase, F22)' if h['meta']['revision'] == 'R3' else 'as vendor (3-phase)', cable='as vendor', rcd=False)
             elif k in ('pump', 'spare'):
                 circuit(next_id('PUMP') if k == 'pump' else next_id('SPARE'), 'power', db, [p], mcb='as maker', cable='as maker', rcd=True)
     circuit('AO', 'sockets', DB['DB-1'], [p for p in pts if p['kind'] in ALWAYS_ON], mcb='16A', cable='2.5 sq mm', rcd=True,
@@ -806,7 +815,7 @@ def f16_materials(h):
     tops are 20 mm black granite (the schedule's granite), shown as such in the 3D. Vanity tops stay white marble."""
     for fl in h['floors']:
         for f in fl['furniture']:
-            if f['type'] == 'counter' and f['room'] in ('GF-KIT', 'FF-LOB'):
+            if f['type'] == 'counter' and f['room'] in ('GF-KIT', 'FF-LOB', 'FF-PAN'):     # FF-PAN: the pantry's room since F22
                 f['top'] = 'granite_black'
 
 
@@ -862,22 +871,99 @@ def f21_master_balcony(h):
         find(ff['furniture'], fid).update(pos=pos, note='R1-F21 moved to the deep west end of the balcony, clear of the door')
 
 
+def f22_small_lift(h):
+    """F22 (owner, Dec 2026): a smaller lift, for two people only, at the start of the stairs: a Nibav lift.
+    The lift leaves the R0 bay on the west wall and stands in the lobby right beside the first step of the stair,
+    entered from the corridor side (owner: "lift at start of stairs on ground floor", spot and door side confirmed on
+    a sketch; then "nibav lift"). Modelled as a Nibav standard two-person pneumatic vacuum lift (Series IV / V
+    Standard figures from nibavlifts.com, Dec 2026: cabin 830 dia, external cylinder 933 dia, clear space 1000 dia,
+    210 kg, up to 4 stops, single-phase): a self-supporting cylinder that stands on the GF floor finish, with no
+    shaft walls, no pit and no machine room. It passes through 1000 dia openings in the FF and SF slabs and tops out
+    under the SF roof slab (headroom 2436-2800 by unit type; 3000 clear here), so there is no overrun box on the roof
+    and the roof tanks and pipes stay as they were. The model and unit type are the vendor's to confirm.
+    - GF: the old lift bay opens to the dining (the old lift walls go).
+    - FF: the old lift bay is the Pantry (C8 counter and wall cupboards on its west wall), open to the lobby; the way
+      in is the 951 gap between the cylinder's clear space and the band wall.
+    - SF: the old lift bay is part of the lobby."""
+    CX, CY, CLEAR = 6450, 12300, 1000                # 50 off the corridor line (x 5900), 65 off the first flight (y 12865)
+    N = 32
+    circle = [[round(CX + CLEAR / 2 * math.cos(2 * math.pi * i / N)), round(CY + CLEAR / 2 * math.sin(2 * math.pi * i / N))] for i in range(N)]
+    ring = lambda: [list(p) for p in circle]
+    n = 0
+    for s in h['slabs']:
+        holes = s.get('holes', [])
+        if base.lift_shaft in holes:
+            i = holes.index(base.lift_shaft); n += 1
+            if s['level'] == 'GF':
+                del holes[i]                         # no pit: the cylinder stands on the floor
+            else:
+                holes[i] = ring()
+    assert n == 3, n
+    h['lift'] = dict(
+        type='pneumatic', make='Nibav', model='Series IV / V Standard (to be confirmed by the vendor)', capacity='2 persons, 210 kg',
+        centre=[CX, CY], clear_dia=CLEAR, cylinder_dia=933, cabin_dia=830, door_dir=[-1, 0], stops=['GF', 'FF', 'SF'],
+        top_above_last_stop=2700, pit=0, overrun=None,
+        note='F22 Nibav two-person pneumatic vacuum lift beside the first step of the stair, entered from the corridor (east); '
+             'self-supporting cylinder, no shaft / pit / machine room / roof overrun; figures from nibavlifts.com, to be confirmed on the vendor drawing')
+    h['schedule']['items']['D4']['desc'] = 'Lift door: part of the Nibav cylinder, no wall opening (F22)'
+    note = 'F22 Nibav two-person lift: 1000 dia clear space (cylinder 933 dia) beside the first step of the stair'
+    for fid, old_walls in (('GF', ('GF-W09', 'GF-W10')), ('FF', ('FF-W15',)), ('SF', ('SF-W09',))):
+        fl = floor(h, fid)
+        drop(fl['walls'], *old_walls)                # the R0 lift walls (the stair wall W11 / W16 / W10 stays)
+        find(fl['rooms'], fid + '-LFT').update(polygon=ring(), note=note)
+        lob = find(fl['rooms'], fid + '-LOB')
+        if fid != 'GF':
+            lob['holes'] = [ring()]                  # floor finish stops at the slab opening
+        if fid != 'SF':
+            lob['ceiling'] = dict(lob['ceiling'], holes=[ring()])    # the cylinder passes through the false ceiling
+    gf = floor(h, 'GF')
+    din = find(gf['rooms'], 'GF-DIN')
+    i = din['polygon'].index([XR_IN, 10766])
+    din['polygon'][i:i + 1] = [[XR_IN, 12715], [7200, 12715], [7200, 10766]]
+    din['alcove'] = dict(polygon=[[7200, 10766], [XR_IN, 10766], [XR_IN, 12715], [7200, 12715]],
+                         note='F22 the old lift bay, 1951 x 1949, now part of the dining (crockery / bar: owner to decide)')
+    ff = floor(h, 'FF')
+    ff['rooms'].append(dict(
+        id='FF-PAN', name='Pantry', polygon=[[7198, 10849], [XR_IN, 10849], [XR_IN, 12715], [7198, 12715]],
+        floor='marble_beige', wall='paint_warm_white', ceiling={'type': 'POP', 'height': 2750}, brief_change=True, was='Lift',
+        note='F22 the old lift bay, open to the lobby (owner); reached past the lift, 951 between its clear space and the band wall'))
+    cy = (10849 + 12715) // 2                        # C8 pantry counter: on the west wall of the old bay, facing east
+    find(ff['furniture'], 'FF-L01').update(room='FF-PAN', pos=[XR_IN - 300, cy], rot=90,
+                                           note='R1-C8 pantry counter (kettle / microwave points); F22 moved into the old lift bay, on the west wall')
+    find(ff['furniture'], 'FF-L05').update(room='FF-PAN', pos=[XR_IN - 175, cy], rot=90, note='pantry storage above the counter (F22 moved with it)')
+    sf = floor(h, 'SF')
+    lob = find(sf['rooms'], 'SF-LOB')
+    i = lob['polygon'].index([7198, 10849])
+    assert lob['polygon'][i + 1] == [7198, 12865], lob['polygon']
+    lob['polygon'][i:i + 1] = [[XR_IN, 10849], [XR_IN, 12715], [7198, 12715]]
+    find(sf['furniture'], 'SF-R01')['note'] = 'overhead tank 1 of 2, 2000 L softened water, on a 300 stand on the SF roof (R1-F20; the lift has no roof overrun since F22)'
+
+
 PATCHES = [a1_orientation, a2_units, b3_family_lounge, b4_kitchen_wash, b5_guest_lounge, b6_mandir, b7_under_stair,
            c8_pantry, c9_kids_toilet_back, c10_master_suite, d11_utility_terrace, b15_tulsi, f18_rear_glazing, f21_master_balcony,
            e12_plumbing, e13_electrical, f16_materials]
 
 
-def build():
+# Version 3 (owner, Dec 2026) = R1 + F22; F22 changes geometry, so it runs with the layout patches, before the services
+PATCHES_R3 = PATCHES[:PATCHES.index(f21_master_balcony) + 1] + [f22_small_lift] + PATCHES[PATCHES.index(f21_master_balcony) + 1:]
+
+
+def build(rev='R1'):
     h = copy.deepcopy(base.house)
-    h['meta']['revision'] = 'R1'
-    h['meta']['revision_note'] = 'Owner changes of Oct 2026 on top of the main-site model; see ASSUMPTIONS.md section E'
-    for patch in PATCHES:
+    h['meta']['revision'] = rev
+    h['meta']['revision_note'] = {
+        'R1': 'Owner changes of Oct 2026 on top of the main-site model; see ASSUMPTIONS.md section E',
+        'R3': 'Version 3 (owner, Dec 2026): Revision R1 plus the Nibav two-person lift at the start of the stairs (F22); see ASSUMPTIONS.md section E',
+    }[rev]
+    for patch in (PATCHES_R3 if rev == 'R3' else PATCHES):
         patch(h)
     return h
 
 
 if __name__ == '__main__':
-    h = build()
-    with open(OUT, 'w') as f:
+    rev = 'R3' if len(sys.argv) > 1 and sys.argv[1].lower() in ('r3', 'v3') else 'R1'
+    out = OUT if rev == 'R1' else os.path.join(HERE, '..', 'house_r3.json')
+    h = build(rev)
+    with open(out, 'w') as f:
         f.write(base.dump(h) + '\n')
-    print('wrote', os.path.normpath(OUT), '-', len(PATCHES), 'R1 patches')
+    print('wrote', os.path.normpath(out), '-', len(PATCHES_R3 if rev == 'R3' else PATCHES), rev, 'patches')

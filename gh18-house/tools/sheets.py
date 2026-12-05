@@ -26,6 +26,7 @@ INK = "#1a1a1a"
 PINK = "#a0307a"                      # R0 draws its schedules in magenta; a darker shade prints better
 RED = "#c0601f"
 DATE = "26.10.26"
+REV = "R1"                            # set from the model in main(); Version 3 is "R3"
 DWG_NO = "UPS/GH18/PV/001"
 CROP_X = (-1300, 10200)               # model mm, same for every floor so the plans line up
 CROP_GF = (-1000, 24200)
@@ -389,6 +390,9 @@ def frame(sh, h, contents, sht):
     sh.line(5, y0, W - 5, y0, sw=0.5)
     # contractor (as R0)
     sh.text(6.5, y0 + 3.2, "CONTRACTOR:-", size=2.1, weight="bold")
+    if REV != "R1":                   # later versions are the owner's own drafts on the R0 / R1 sheet: say so on the sheet
+        sh.text(98.5, y0 + 3.2, "OWNER'S DRAFT FROM THE HOUSE MODEL · NOT ISSUED BY THE ARCHITECT", size=1.75, weight="bold", fill=RED, anchor="end")
+        sh.text(260, y0 + 18.2, "owner's draft", size=2.1, fill=RED, anchor="middle")
     sh.text(9, y0 + 9.6, "UNIQUE PROJECT SOLUTIONS", size=5.4, fill="#d9534f", font=SERIF)
     for i, s in enumerate(["D-53/4, Ground Floor, Shaheen Bagh, Abul Fazal Encl.-2", "Jamia Nagar, Okhla, New Delhi 110025",
                            "E- uniqueprojectsolutions@gmail.com", "M-9911012341"]):
@@ -418,7 +422,7 @@ def frame(sh, h, contents, sht):
     sh.text(287.5, y0 + 13.3, "CHD.", size=2.3, anchor="middle")
     sh.text(301.5, y0 + 13.6, "DWG. NO. :-", size=2.3)
     sh.text(315, y0 + 18.2, DWG_NO, size=3.6, weight="bold")
-    boxes = [("RELEASED FOR :-", None), ("PRELIMINARY", False), ("TENDER", False), ("INFORMATION", False), ("APPROVAL", True),
+    boxes = [("RELEASED FOR :-", None), ("PRELIMINARY", False), ("TENDER", False), ("INFORMATION", REV != "R1"), ("APPROVAL", REV == "R1"),
              ("FABRICATION", False), ("SERVE", False)]
     bx = x + 1
     for name, on in boxes:
@@ -438,7 +442,7 @@ def frame(sh, h, contents, sht):
     sh.text(x + 1.5, y0 + 12.6, "SCALE:-", size=2.4)
     sh.text(x + 12.5, y0 + 12.7, "1:100 (A3)", size=3.0, weight="bold")
     sh.text(375, y0 + 18.8, "REV.", size=2.3, anchor="middle")
-    sh.text(375, y0 + 24, "R1", size=3.6, weight="bold", anchor="middle")
+    sh.text(375, y0 + 24, REV, size=3.6, weight="bold", anchor="middle")
     sh.text(400, y0 + 18.8, "SHT.NO.", size=2.3, anchor="middle")
     sh.text(400, y0 + 24, sht, size=3.6, weight="bold", anchor="middle")
 
@@ -482,7 +486,7 @@ def legend(sh, x, y, width):
     sh.add('<circle cx="%s" cy="%s" r="1.4" fill="#fff" stroke="#c2185b" stroke-width="0.15"/>' % (f(x + 2.5), f(cy + 1.1)))
     sh.text(x + 2.5, cy + 1.6, "D2", size=1.1, anchor="middle", fill="#c2185b")
     sh.text(x + 6.5, cy + 1.9, "Door / window mark (see schedule)", size=2.0)
-    sh.text(x + col, cy + 1.9, "R1 CHANGE", size=1.9, weight="bold", fill=RED)
+    sh.text(x + col, cy + 1.9, REV + " CHANGE", size=1.9, weight="bold", fill=RED)
     sh.text(x + col + 13, cy + 1.9, "room changed from R0", size=2.0)
     return cy + 4
 
@@ -513,18 +517,18 @@ def sheet1(h):
 
 def dw_cols():
     return [("MARK", 11, "middle"), ("SIZE", 30, "start"), ("CILL", 16, "start"), ("LINTEL", 16, "start"), ("NOS", 7, "middle"),
-            ("DESCRIPTION", 37, "start"), ("LOCATION", 43, "start"), ("R1", 8, "middle")]
+            ("DESCRIPTION", 37, "start"), ("LOCATION", 43, "start"), (REV, 8, "middle")]
 
 
 def fin_cols():
     return [("LOCATION", 27, "start"), ("FLOOR", 25, "start"), ("WALL", 30, "start"), ("CEILING", 26, "start"),
-            ("REMARKS", 54, "start"), ("R1", 6, "middle")]
+            ("REMARKS", 54, "start"), (REV, 6, "middle")]
 
 
 def fin_notes(sh, x, y):
     for i, s in enumerate([
             "* Italian Stone: Option A Italian marble 18 mm polished in place, or Option B large-format vitrified 1600 × 800 marble look. Owner to decide (materials schedule F16).",
-            "Tile: matte porcelain 1200 × 600, floors and walls of wet rooms. △ = changed from R0;  + = row added in R1 (R0 schedules the GF only)."]):
+            "Tile: matte porcelain 1200 × 600, floors and walls of wet rooms. △ = changed from R0;  + = row added in %s (R0 schedules the GF only)." % ("R1" if REV == "R1" else "R1 / " + REV)]):
         sh.text(x, y + 3 + i * 2.6, s, size=1.7, fill="#555", maxw=168)
 
 
@@ -532,13 +536,14 @@ def revisions(sh, x, y, width):
     cols = [("REV", 10, "middle"), ("DATE", 15, "middle"), ("DESCRIPTION", width - 25, "start")]
     return table(sh, x, y, "REVISIONS", cols, [
         ["R0", "17.08.25", "Ground floor plan issued for approval (UPS)."],
-        ["R1", DATE, "Owner changes of Oct 2026 on R0: layout, Vastu red-lines, plumbing, electrical and materials. FF and proposed SF added. See sheet 2."],
-    ], size=1.9, title_size=2.8)
+        ["R1", "26.10.26", "Owner changes of Oct 2026 on R0: layout, Vastu red-lines, plumbing, electrical and materials. FF and proposed SF added. See sheet 2."],
+    ] + ([["R3", DATE, "Version 3: Nibav two-person lift at the start of the stairs; old lift bay to dining (GF), pantry (FF), lobby (SF). See F22, sheet 2."]] if REV == "R3" else []),
+        size=1.9, title_size=2.8)
 
 
 def sheet2(h):
     sh = Sheet()
-    frame(sh, h, "SECOND FLOOR PLAN (PROPOSED) & R1 NOTES", "2 of 2")
+    frame(sh, h, "SECOND FLOOR PLAN (PROPOSED) & %s NOTES" % REV, "2 of 2")
     sf = plan(sh, h, "SF", 7, 7, CROP_UP)
     cx, cy = sf(-200, CROP_UP[1] + 300)
     caption(sh, cx, cy, "SECOND FLOOR PLAN (PROPOSED)", level_text(h, "SF"))
@@ -546,8 +551,8 @@ def sheet2(h):
     north(sh, h, 114, cy + 16)
     scale_bars(sh, 10, y + 6)
     notes = ["All dimensions in feet-inches with metres in brackets. Do not scale; check on site.",
-             "Drawn from the R1 model (house_r1.json). Every R0 dimension is re-measured (plans/r1/check_report.txt).",
-             "The second floor is a proposal; it is not on R0. Structure, lift overrun and tank stand to be confirmed.",
+             "Drawn from the %s model (house_%s.json). Every R0 dimension is re-measured (plans/%s/check_report.txt)." % (REV, REV.lower(), REV.lower()),
+             "The second floor is a proposal; it is not on R0. Structure, %s and tank stand to be confirmed." % ("lift overrun" if REV == "R1" else "lift openings"),
              "Read with the R1 change register, the plumbing and electrical reports and the materials schedule."]
     # schedules for the SF
     x1, x2 = 126, 272
@@ -557,7 +562,7 @@ def sheet2(h):
     sf_fin = [("LOCATION", 30, "start"), ("FLOOR", 26, "start"), ("WALL", 27, "start"), ("CEILING", 25, "start"), ("REMARKS", 33, "start")]
     yb = table(sh, x2, 6, "FINISHING SCHEDULE · SF", sf_fin, [r[:5] for r in finish_rows(h, ["SF"])])
     y = max(ya, yb) + 5
-    yr = table(sh, x1, y, "R1 REVISION NOTES (CHANGES FROM R0)", [("REF", 13, "middle"), ("AREA", 24, "start"), ("CHANGE", 105, "start")],
+    yr = table(sh, x1, y, "%s REVISION NOTES (CHANGES FROM R0)" % REV, [("REF", 13, "middle"), ("AREA", 24, "start"), ("CHANGE", 105, "start")],
                [list(r) for r in REVISION_NOTES], size=2.25)
     table(sh, x1, yr + 5, "GENERAL NOTES", [("NO", 8, "middle"), ("NOTE", 134, "start")],
           [[str(i + 1), n] for i, n in enumerate(notes)], size=2.25)
@@ -567,18 +572,42 @@ def sheet2(h):
     return sh
 
 
+def version3():
+    """Version 3 (R3, Dec 2026) = R1 + F22: the sheet texts that differ from R1."""
+    global DATE
+    DATE = "05.12.26"
+    REMARKS.update({
+        "GF-DIN": "Dining beside the lobby; hand-wash basin niche; old lift bay added as an alcove (D-01, B3, F22)",
+        "FF-LOB": "Nibav two-person lift beside the first step (F22)",
+        "FF-PAN": "Old lift bay, open to the lobby; pantry counter on W wall, black granite top (C8, F22)",
+        "GF-LOB": "Nibav two-person lift beside the first step (F22)",
+        "SF-LOB": "Nibav lift; old lift bay joins the lobby (F22)",
+    })
+    i = next(k for k, r in enumerate(REVISION_NOTES) if r[0] == "F21")
+    REVISION_NOTES.insert(i + 1, ("F22", "Lift / Lobby", "Version 3: Nibav two-person pneumatic lift (3'-1\" cylinder; no shaft, pit or roof overrun) at the start of the stairs, entered from the corridor. Old lift bay: opens to the dining (GF), Pantry (FF), joins the lobby (SF)."))
+    i = next(k for k, r in enumerate(REVISION_NOTES) if r[0] == "C8")
+    REVISION_NOTES[i] = ("C8", "FF Lobby", "Cupboard by the lift becomes a pantry counter with wall cupboards; in Version 3 it stands in the old lift bay (Pantry).")
+    i = next(k for k, r in enumerate(HOLD_POINTS) if "lift pit and overrun" in r[0])
+    HOLD_POINTS[i] = (HOLD_POINTS[i][0].replace("; OTS opening, lift pit and overrun", "; OTS opening"), "Structural")
+    HOLD_POINTS.insert(i + 1, ("Nibav lift: model, two round slab openings beside the stair, headroom, single-phase supply", "Nibav, structural, electrical"))
+
+
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else "house_r1.json"
     out_dir = os.path.join(hl.ROOT, sys.argv[2] if len(sys.argv) > 2 else "plans/r1")
     h = hl.load(os.path.join(hl.ROOT, src))
-    plans.FEET, plans.SRC, plans.CHANGE_WORD = hl.feet(h), src, "R1 CHANGE"
+    global REV, DATE
+    REV = h["meta"].get("revision", "R1")
+    if REV == "R3":
+        version3()
+    plans.FEET, plans.SRC, plans.CHANGE_WORD = hl.feet(h), src, REV + " CHANGE"
     pages = []
     for sh in (sheet1(h), sheet2(h)):
         pages.append('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%dmm" height="%dmm">\n%s\n</svg>' % (W, H, W, H, "\n".join(sh.out)))
-    html = ('<!doctype html><html><head><meta charset="utf-8"><title>GH-18 %s R1</title><style>@page{size:A3 landscape;margin:0}'
+    html = ('<!doctype html><html><head><meta charset="utf-8"><title>GH-18 %s %s</title><style>@page{size:A3 landscape;margin:0}'
             'body{margin:0}svg{display:block;page-break-after:always}svg svg{page-break-after:auto}</style></head><body>\n%s\n</body></html>\n'
-            % (DWG_NO, "\n".join(pages)))
-    path = os.path.join(out_dir, "GH-18_R1_drawing.html")
+            % (DWG_NO, REV, "\n".join(pages)))
+    path = os.path.join(out_dir, "GH-18_%s_drawing.html" % REV)
     with open(path, "w") as fp:
         fp.write(html)
     print("wrote", path)

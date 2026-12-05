@@ -32,13 +32,29 @@ SUPERSEDED = {
     ("FF", "3250", 750.2): "D-03 toilet moved to the front wall",
     ("FF", "4258", 800.0): "D-03 toilet moved to the front wall",
 }
-REVERTED = {"R1": ("D-03",)}     # changes a later revision undid: their PDF strings are measured again
+REVERTED = {"R1": ("D-03",), "R3": ("D-03",)}     # changes a later revision undid: their PDF strings are measured again
+# PDF strings a revision made obsolete (that revision only; the main model still checks them)
+_F22 = "F22 Nibav two-person lift at the start of the stairs; the R0 lift walls are gone (Version 3)"
+SUPERSEDED_REV = {"R3": {
+    ("GF", "5100", 394.1): _F22 + ": the bay opens to the dining",
+    ("GF", "2850", 282.7): _F22,
+    ("GF", "1950", 366.5): _F22,
+    ("GF", "600", 222.7): _F22,
+    ("GF", "2100", 327.1): _F22,
+    ("GF", "1800", 395.9): _F22 + ": cylinder 933 dia in a 1000 dia clear space",
+    ("GF", "6430", 235.3): _F22 + ": the lobby run itself is unchanged",
+    ("FF", "2780", 690.1): _F22 + ": the bay is the pantry, open to the lobby",
+    ("FF", "2015", 733.4): _F22 + ": the bay is the pantry, open to the lobby",
+}}
 
 
 def superseded(fl, txt, X, h=None):
     why = next((v for (f, t, x), v in SUPERSEDED.items() if f == fl and t == txt and abs(x - X) < 4), None)
     if why and h is not None and any(why.startswith(c) for c in REVERTED.get(h["meta"].get("revision"), ())):
         return None
+    if why is None and h is not None:
+        why = next((v for (f, t, x), v in SUPERSEDED_REV.get(h["meta"].get("revision"), {}).items()
+                    if f == fl and t == txt and abs(x - X) < 4), None)
     return why
 
 
@@ -245,7 +261,7 @@ def brief_checks(P):
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else "house.json"
     h = hl.load(os.path.join(hl.ROOT, src))
-    out_dir = os.path.join(hl.ROOT, "plans", *(["r1"] if src == "house_r1.json" else []))
+    out_dir = os.path.join(hl.ROOT, "plans", *([hl.rev_tag(src)] if hl.rev_tag(src) else []))
     P = Probe(h)
     pdf = json.load(open(os.path.join(hl.ROOT, "inputs", "pdf_dims.json")))["dims"]
     lines, bad = [], 0
@@ -264,7 +280,7 @@ def main():
         why = superseded(fl, txt, X, h)
         if why:
             # D-03 reused the wall ids for the moved toilet, so those measurements mean nothing while superseded
-            m = fn(P) if fn and not why.startswith("D-03") else None
+            m = fn(P) if fn and not why.startswith(("D-03", "F22")) else None     # F22 removed the walls these rows measure
             if not cand:
                 bad += 1
             out("%-3s %-6s %-6s %7s %-6s %-6s %s  [superseded: %s]%s" % (

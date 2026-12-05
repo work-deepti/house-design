@@ -11,6 +11,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import houseMain from '../../house.json';
 import houseR1 from '../../house_r1.json';
 import boqR1 from '../../boq_r1.json';
+import houseR3 from '../../house_r3.json';
+import boqR3 from '../../boq_r3.json';
 import { createMaterials } from './materials.js';
 import { buildHouse, FLOOR_IDS } from './build.js';
 import { Walker } from './walk.js';
@@ -22,9 +24,11 @@ import './style.css';
 
 // ------------------------------------------------------------------ renderer & scene
 const params = new URLSearchParams(location.search);
-// Which version: the main site, or Revision R1 on /v1/ (or ?rev=r1). Both share all code and assets.
-const REV = window.GH18_REV || params.get('rev') || (/\/v1(\/|$)/.test(location.pathname) ? 'r1' : 'main');
-const house = REV === 'r1' ? houseR1 : houseMain;
+// Which version: the main site, Revision R1 on /v1/ (or ?rev=r1), or Version 3 on /v3/ (or ?rev=r3: R1 + the Nibav lift, F22).
+// All share the code and assets.
+const REV = window.GH18_REV || params.get('rev') || (/\/v3(\/|$)/.test(location.pathname) ? 'r3' : /\/v1(\/|$)/.test(location.pathname) ? 'r1' : 'main');
+const house = REV === 'r3' ? houseR3 : REV === 'r1' ? houseR1 : houseMain;
+const boqRev = REV === 'r3' ? boqR3 : boqR1;         // materials take-off of the revision shown
 const FEET = house.meta.display_units === 'ft-in (m)';
 // The family's paintings (house.json floors[].art) show only on the /withpainting page (or with ?art).
 const WITH_ART = window.GH18_ART === true || params.has('art') || /\/withpainting\/?$/.test(location.pathname);
@@ -149,7 +153,7 @@ async function init() {
     pointLights.push(pl);
   }
   if (house.services) setupServices();
-  if (REV === 'r1') setupMaterials();
+  if (REV !== 'main') setupMaterials();
   // room labels
   for (const lb of data.labels) {
     const div = document.createElement('div');
@@ -331,7 +335,7 @@ function overviewPresets() {
       { id: 'services', name: 'Services — plumbing', group: 'Overview', floor: 'ALL', cut: false, svc: 'plumbing', pos: [cx - 17, 17, cz + 22], target: [cx, 3.2, cz + 1] },
       { id: 'electrical', name: 'Services — electrical', group: 'Overview', floor: 'ALL', cut: false, svc: 'electrical', pos: [cx - 17, 17, cz + 22], target: [cx, 3.2, cz + 1] },
     ] : []),
-    ...(REV === 'r1' ? [
+    ...(REV !== 'main' ? [
       { id: 'materials', name: 'Materials — ground floor', group: 'Overview', floor: 'GF', cut: true, mats: true, pos: [cx + 14, 22, cz + 16], target: [cx, 0.5, cz] },
       { id: 'materials-ff', name: 'Materials — first floor', group: 'Overview', floor: 'FF', cut: true, mats: true, pos: [cx + 14, 25, cz + 16], target: [cx, 3.8, cz] },
     ] : []),
@@ -505,7 +509,7 @@ function overlayOf(mat, key, cat) {
 }
 
 function setupMaterials() {
-  const rooms = boqR1.rooms || {};
+  const rooms = boqRev.rooms || {};
   const sqft = (m2) => Math.round(m2 * 10.7639).toLocaleString('en-IN');
   const tags = [];
   for (const fl of house.floors) {
@@ -545,14 +549,14 @@ function setupMaterials() {
   }
   tags.sort((a, b) => b.textContent.length - a.textContent.length);
   const hex = (c) => '#' + c.toString(16).padStart(6, '0');
-  const sum = Object.fromEntries((boqR1.summary || []).map(([k, v]) => [k.trim(), v]));
+  const sum = Object.fromEntries((boqRev.summary || []).map(([k, v]) => [k.trim(), v]));
   matView = {
     tags,
     legendHTML: '<b>Materials &amp; quantities</b>' + MAT_CATS.map((k) =>
       `<p><i class="box" style="background:${hex(k.color)}"></i><span>${k.name}${k.more ? `<em> (${k.more})</em>` : ''}</span></p>`).join('') +
       `<small><span class="sum">${['Living floors', '2. Pipes', '3. Wires', '9. Lights'].filter((k) => sum[k]).map((k) => `<b class="k">${k.replace(/^\d\. /, '')}:</b> ${sum[k]}`).join('<br>')}` +
-      '<br>Pipes and wires are drawn in the Services views. </span>Full schedule: <a href="files/GH-18_R1_materials.pdf" target="_blank" rel="noopener">PDF</a> · ' +
-      '<a href="files/GH-18_R1_materials.xlsx">Excel</a>. Quantities only, design stage.</small>',
+      '<br>Pipes and wires are drawn in the Services views. </span>Full schedule: <a href="files/GH-18_' + REV.toUpperCase() + '_materials.pdf" target="_blank" rel="noopener">PDF</a> · ' +
+      '<a href="files/GH-18_' + REV.toUpperCase() + '_materials.xlsx">Excel</a>. Quantities only, design stage.</small>',
   };
   document.getElementById('mat-row').hidden = false;
   document.querySelector('.mat-key').hidden = false;

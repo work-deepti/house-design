@@ -194,7 +194,7 @@ export function buildHouse(house, M) {
       const isVoid = r.kind === 'lift' || r.kind === 'shaft';
       const fk = finishKey(r.floor);
       if (fk && !isVoid) {
-        batch.add(fid, 'floor', fk, flatPoly(r.polygon, fy + 0.004));
+        batch.add(fid, 'floor', fk, flatPoly(r.polygon, fy + 0.004, r.holes || []));      // holes: a lift cylinder through the floor (R1-F22)
         surfaces.push({ poly: r.polygon, y: fy });
       }
       if (r.kind === 'shaft' && fid === 'GF') batch.add(fid, 'floor', 'pebbles', flatPoly(r.polygon, 0.02));
@@ -276,6 +276,7 @@ export function buildHouse(house, M) {
     batch.add(fid, s.level === 'ROOF' ? 'struct' : 'slabcap', s.level === 'ROOF' ? 'concrete' : 'slab_edge', caps);
   }
   buildRoofExtras(house, batch);
+  buildTubeLift(house, batch, colliders);
 
   // ---------------- stair
   buildStair(house, batch);
@@ -487,7 +488,7 @@ function insetEdges(poly) {
 
 function buildCeiling(r, fid, fy, batch) {
   const h = fy + r.ceiling.height / 1000;
-  batch.add(fid, 'ceiling', 'pop_white', flatPoly(r.polygon, h));
+  batch.add(fid, 'ceiling', 'pop_white', flatPoly(r.polygon, h, r.ceiling.holes || []));
   const edges = insetEdges(r.polygon);
   if (r.ceiling.cove) {
     for (const e of edges) {
@@ -719,9 +720,48 @@ function buildCanopy(cp, fid, fy, batch, colliders) {
 function buildRoofExtras(house, batch) {
   // lift overrun above the SF roof (MRL lift, ~1.5 m) - drawn as a plastered box
   const top = mm(house.levels.ROOF.ffl);
-  const box = [[7200, 10766], [9381, 10766], [9381, 12865], [7200, 12865]];
+  // R1-F22: a revision can change the lift; house.lift.overrun is then its overrun footprint, or null for none
+  if (house.lift && house.lift.overrun === null) return;
+  const box = house.lift?.overrun || [[7200, 10766], [9381, 10766], [9381, 12865], [7200, 12865]];
+  const [x0, y0, x1, y1] = polyBBox(box);
   batch.add('ROOF', 'struct', 'plaster_ext', prism(box, top, top + 1.5));
-  batch.add('ROOF', 'struct', 'concrete', prism([[7150, 10716], [9431, 10716], [9431, 12915], [7150, 12915]], top + 1.5, top + 1.65));
+  batch.add('ROOF', 'struct', 'concrete', prism([[x0 - 50, y0 - 50], [x1 + 50, y0 - 50], [x1 + 50, y1 + 50], [x0 - 50, y1 + 50]], top + 1.5, top + 1.65));
+}
+
+// R1-F22: pneumatic (shaftless) home lift, e.g. Nibav: a clear cylinder that stands on the first stop's floor and
+// passes through round slab openings; house.lift = { type: 'pneumatic', centre, cylinder_dia, cabin_dia, door_dir, stops, top_above_last_stop }
+function buildTubeLift(house, batch, colliders) {
+  const L = house.lift;
+  if (!L || L.type !== 'pneumatic') return;
+  const [cx, cy] = L.centre, R = L.cylinder_dia / 2, N = 32;
+  const ring = (r) => Array.from({ length: N }, (_, i) => [cx + r * Math.cos((2 * Math.PI * i) / N), cy + r * Math.sin((2 * Math.PI * i) / N)]);
+  const at = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  const door = Math.atan2(L.door_dir[1], L.door_dir[0]), half = Math.asin(280 / R);       // door frame, about 510 clear
+  const stops = L.stops, last = stops[stops.length - 1];
+  const yTop = mm(house.levels[last].ffl) + mm(L.top_above_last_stop);
+  stops.forEach((fid, k) => {
+    const fy = mm(house.levels[fid].ffl), y1 = k < stops.length - 1 ? mm(house.levels[stops[k + 1]].ffl) : yTop, cut = fy + CUT;
+    batch.add(fid, 'glass', 'glass', prism(ring(R), fy, cut, [ring(R - 10)]));
+    batch.add(fid, 'glassUpper', 'glass', prism(ring(R), cut, y1, [ring(R - 10)]));
+    batch.add(fid, 'struct', 'lift_steel', prism(ring(R + 12), fy, fy + 0.1, k ? [ring(R - 30)] : []));   // base / landing collar
+    for (let i = 0; i < 6; i++) {                                                         // aluminium posts, none in the doorway
+      const a = door + Math.PI / 6 + (i * Math.PI) / 3;
+      if (Math.abs(Math.atan2(Math.sin(a - door), Math.cos(a - door))) < half + 0.05) continue;
+      const [px, py] = at(R - 5, a);
+      addBoxSplit(batch, fid, 'struct', 'lift_steel', px, py, [Math.cos(a), Math.sin(a)], 0.045, 0.045, fy, y1, fy);
+    }
+    for (const s of [-1, 1]) {                                                            // door jambs and head
+      const [px, py] = at(R, door + s * half);
+      addBoxSplit(batch, fid, 'struct', 'black_metal', px, py, [Math.cos(door), Math.sin(door)], 0.05, 0.05, fy, fy + 2.05, fy);
+    }
+    const [hx, hy] = at(R * Math.cos(half), door);
+    batch.add(fid, 'upper', 'black_metal', orientedBox(hx, hy, [-Math.sin(door), Math.cos(door)], 0.61, 0.05, fy + 2.0, 0.06));
+  });
+  const fy0 = mm(house.levels[stops[0]].ffl);                                             // the cabin, parked at the first stop
+  batch.add(stops[0], 'struct', 'lift_steel', prism(ring(L.cabin_dia / 2), fy0 + 0.1, fy0 + 0.14));
+  batch.add(stops[0], 'upper', 'lift_steel', prism(ring(L.cabin_dia / 2), fy0 + 2.09, fy0 + 2.15));
+  batch.add(last, 'upper', 'lift_steel', prism(ring(R + 12), yTop - 0.4, yTop));           // head unit (vacuum pumps)
+  colliders.push({ poly: ring(R), y0: fy0, y1: yTop });
 }
 
 // ------------------------------------------------------------------ stair

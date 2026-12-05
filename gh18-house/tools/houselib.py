@@ -211,3 +211,10 @@ def feet(h):
 def length_label(h, mm):
     """A dimension as the model wants it shown: mm, or feet-inches with metres in brackets."""
     return "%s (%.2f m)" % (ftin(mm), mm / 1000) if feet(h) else "%d" % round(mm)
+
+
+def rev_tag(src):
+    """'r1' for house_r1.json, 'r3' for house_r3.json, '' for house.json: the plans/<tag> folder and file-name tag of a model."""
+    import re
+    m = re.search(r'house_(r\d+)\.json$', src)
+    return m.group(1) if m else ''
