@@ -48,6 +48,15 @@ npm run dev          # opens http://localhost:5173
 
 The viewer reads `../house.json` directly, so Vite reloads it when the file is saved. Use `npm run build && npm run preview` for a production build. Append `?low` to the URL to switch off ambient occlusion and use a smaller shadow map on a weak GPU.
 
+### Offline copy (one file)
+
+```bash
+cd gh18-house/viewer
+npm run build:offline   # dist-offline/GH-18_offline.html, about 18 MB
+```
+
+This writes a single self-contained HTML file. It holds every version (main, R1, Version 3, each with or without the paintings, chosen from the **Version** menu) together with the textures, the car model and the R1 / Version 3 materials PDF and Excel files. Copy it anywhere, for example to a laptop or pen drive, and double-click it. It runs with no internet and no server in Chrome, Edge, Firefox or Safari, and is best on a computer. Like the website, it leaves out the client name and address; set `PUBLIC_BUILD=0` to keep them. `offline.js` explains how it works.
+
 **What it does:**
 - **Dollhouse orbit:**
   - drag to orbit, right-drag to pan, scroll to zoom
