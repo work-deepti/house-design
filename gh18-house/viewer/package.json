@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:offline": "vite build --mode offline",
     "preview": "vite preview",
     "shots": "node scripts/shots.mjs",
     "film": "node film/render.mjs gpu && python3 film/post.py ../renders/film/GH-18_film.mp4"

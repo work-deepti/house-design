@@ -22,6 +22,10 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import './style.css';
 
+// Offline single-file build (npm run build:offline, offline.js): asset paths are answered from
+// copies embedded in the page. Not set on the website, so nothing changes there.
+if (window.GH18_ASSETS) THREE.DefaultLoadingManager.setURLModifier((url) => window.GH18_ASSETS.url(url));
+
 // ------------------------------------------------------------------ renderer & scene
 const params = new URLSearchParams(location.search);
 // Which version: the main site, Revision R1 on /v1/ (or ?rev=r1), or Version 3 on /v3/ (or ?rev=r3: R1 + the Nibav lift, F22).

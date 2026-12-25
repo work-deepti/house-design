@@ -1,11 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'vite';
+import { offlinePlugin } from './offline.js';
 
 // house.json lives one level up; textures are served from ../assets.
 // PUBLIC_BUILD=1 (the hosted site) strips the client name and address from house.json,
 // so the shared model doesn't say whose house it is or where it is.
-const PUBLIC = process.env.PUBLIC_BUILD === '1';
+// The offline file (npm run build:offline, offline.js) strips them too unless PUBLIC_BUILD=0.
+const OFFLINE = process.argv.includes('offline');   // vite build --mode offline
+const PUBLIC = process.env.PUBLIC_BUILD === '1' || (OFFLINE && process.env.PUBLIC_BUILD !== '0');
 
 const stripPrivate = {
   name: 'strip-private-house-data',
@@ -72,7 +75,25 @@ const extraPages = {
   },
 };
 
-export default defineConfig({
+export default defineConfig(({ mode }) => mode === 'offline' ? {
+  // one self-contained HTML file for use without internet or a server (offline.js)
+  base: './',
+  publicDir: false,                 // assets are embedded by offlinePlugin instead of copied
+  plugins: [stripPrivate, offlinePlugin({
+    assetsDir: path.resolve(__dirname, '../assets'),
+    plansDir: path.resolve(__dirname, '../plans'),
+    outDir: path.resolve(__dirname, 'dist-offline'),
+  })],
+  build: {
+    outDir: 'dist-offline',
+    emptyOutDir: true,
+    chunkSizeWarningLimit: 4000,
+    modulePreload: false,
+    cssCodeSplit: false,
+    assetsInlineLimit: Number.MAX_SAFE_INTEGER,
+    rollupOptions: { output: { inlineDynamicImports: true } },
+  },
+} : {
   base: './',                       // relative paths so the site works under a sub-path (GitHub Pages)
   publicDir: '../assets',
   plugins: [stripPrivate, siteUrl, extraPages],
