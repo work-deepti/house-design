@@ -1,6 +1,8 @@
 # GH-18 offline viewer: download
 
-**[Download GH-18_offline.html](https://github.com/work-deepti/house-design/raw/offline-download/GH-18_offline.html)** (about 18 MB)
+**[Download GH-18_offline.zip](https://github.com/work-deepti/house-design/raw/offline-download/GH-18_offline.zip)** (about 12 MB) - recommended: unzip it, then double-click `GH-18_offline.html` inside.
+
+Or the HTML file on its own: [GH-18_offline.html](https://github.com/work-deepti/house-design/raw/offline-download/GH-18_offline.html) (about 18 MB).
 
 1. Click the link above. If the browser shows a page of code instead of downloading, go back, open `GH-18_offline.html` in the file list and click the **Download raw file** button (the arrow icon, top right).
 2. Double-click the downloaded file. It opens in Chrome, Edge, Firefox or Safari and needs no internet.
